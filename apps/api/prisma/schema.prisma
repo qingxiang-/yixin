@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  phone         String   @unique
+  passwordHash  String   @map("password_hash")
+  nickname      String?
+  avatar        String?
+  gender        Int?     @map("gender")
+  ageRange      String?  @map("age_range")
+  status        Int      @default(1) @map("status")
+  lastLoginAt   DateTime? @map("last_login_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  translations    Translation[]
+  decodings       Decoding[]
+  reports         Report[]
+  weeklyReports   WeeklyReport[]
+  drafts          Draft[]
+  favorites       Favorite[]
+  membership      Membership?
+
+  @@map("users")
+}
+
+model Translation {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  sceneType       String   @map("scene_type")
+  originalText    String   @map("original_text")
+  optimizedText   String?  @map("optimized_text")
+  suggestions     String?  @map("suggestions")
+  aiRawResponse   String?  @map("ai_raw_response")
+  isUsed          Boolean  @default(false) @map("is_used")
+  usedVersion     String?  @map("used_version")
+  status          String   @default("active") @map("status")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("translations")
+}
+
+model Decoding {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  originalText    String   @map("original_text")
+  partnerRole     String   @map("partner_role")
+  surfaceMeaning  String?  @map("surface_meaning")
+  emotionAnalysis String?  @map("emotion_analysis")
+  underlyingNeed  String?  @map("underlying_need")
+  suggestedReply  String?  @map("suggested_reply")
+  aiRawResponse   String?  @map("ai_raw_response")
+  isUsed          Boolean  @default(false) @map("is_used")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("decodings")
+}
+
+model Scenario {
+  id              String   @id @default(uuid())
+  category        String   @map("category")
+  sceneType       String   @map("scene_type")
+  title           String   @map("title")
+  subtitle        String?  @map("subtitle")
+  coverImage      String?  @map("cover_image")
+  difficulty      Int      @default(1) @map("difficulty")
+  isPremium       Boolean  @default(false) @map("is_premium")
+  content         String?  @map("content")
+  viewCount       Int      @default(0) @map("view_count")
+  favoriteCount   Int      @default(0) @map("favorite_count")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  favorites Favorite[]
+
+  @@map("scenarios")
+}
+
+model Report {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  type            String   @map("type")
+  refId           String?  @map("ref_id")
+  sceneType       String?  @map("scene_type")
+  title           String?  @map("title")
+  riskCount       Int      @default(0) @map("risk_count")
+  riskItems       String?  @map("risk_items")
+  suggestions     String?  @map("suggestions")
+  reflectionNote  String?  @map("reflection_note")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model WeeklyReport {
+  id                  String   @id @default(uuid())
+  userId              String   @map("user_id")
+  weekStart           DateTime @map("week_start")
+  weekEnd             DateTime @map("week_end")
+  level               Int      @default(1) @map("level")
+  growthScore         Int?     @map("growth_score")
+  translationCount    Int      @default(0) @map("translation_count")
+  decodingCount       Int      @default(0) @map("decoding_count")
+  emotionCommCount    Int      @default(0) @map("emotion_comm_count")
+  reflectionDays      Int      @default(0) @map("reflection_days")
+  summary             String?  @map("summary")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("weekly_reports")
+}
+
+model Membership {
+  id            String   @id @default(uuid())
+  userId        String   @unique @map("user_id")
+  tier          String   @default("free") @map("tier")
+  expireAt      DateTime? @map("expire_at")
+  totalUsage    Int      @default(0) @map("total_usage")
+  monthlyUsage  Int      @default(0) @map("monthly_usage")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("memberships")
+}
+
+model Draft {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  type        String   @map("type")
+  sceneType   String?  @map("scene_type")
+  content     String   @map("content")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("drafts")
+}
+
+model Favorite {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  type        String   @map("type")
+  refId       String   @map("ref_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenario Scenario? @relation(fields: [refId], references: [id])
+
+  @@unique([userId, type, refId])
+  @@map("favorites")
+}
